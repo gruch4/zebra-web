@@ -12,8 +12,10 @@ export function renderRoute(path: string) {
   client.setDefaultOptions({ queries: { retry: false, refetchOnWindowFocus: false } })
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const user = userEvent.setup()
+  // jsdom lays nothing out, so Floating UI sees every menu/select target as detached and Mantine
+  // hides the open dropdown (display: none) as soon as positioning resolves. The test env stops that.
   const result = render(
-    <Providers client={client}>
+    <Providers client={client} env="test">
       <RouterProvider router={router} />
     </Providers>,
   )
