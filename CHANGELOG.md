@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.4](https://github.com/gruch4/zebra-web/compare/v1.1.3...v1.1.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** bump the npm-production group across 1 directory with 11 updates ([#45](https://github.com/gruch4/zebra-web/issues/45)) ([4c9a0cf](https://github.com/gruch4/zebra-web/commit/4c9a0cfc23aa4b1f16416146ae7a679ee0d95329))
+* **deps:** bump the python-minor-patch group across 1 directory with 8 updates ([#52](https://github.com/gruch4/zebra-web/issues/52)) ([86e2def](https://github.com/gruch4/zebra-web/commit/86e2def6563e0d2c8af53289a5e22317e47a69e8))
+* **deps:** update Docker base images to latest ([#54](https://github.com/gruch4/zebra-web/issues/54)) ([76bcfb2](https://github.com/gruch4/zebra-web/commit/76bcfb2d369880a046db0bdf660a74f2646f9534))
+
 ## [1.1.3](https://github.com/gruch4/zebra-web/compare/v1.1.2...v1.1.3) (2026-11-16)
 
 
