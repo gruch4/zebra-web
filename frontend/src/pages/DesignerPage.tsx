@@ -49,6 +49,7 @@ import { SaveLabelModal, type LabelDetails } from '../components/SaveLabelModal'
 import { usePngPreview } from '../components/usePngPreview'
 import { PrintForm } from '../components/PrintForm'
 import { notifyPrint } from '../utils/notify'
+import { AlignButtons } from '../designer/AlignButtons'
 import { DesignCanvas } from '../designer/DesignCanvas'
 import { createElement, designTexts, emptyDesign, newId } from '../designer/elements'
 import { ImageImportModal } from '../designer/ImageImportModal'
@@ -386,6 +387,7 @@ export function DesignerPage() {
             checked={showGrid}
             onChange={(e) => setShowGrid(e.currentTarget.checked)}
           />
+          <AlignButtons design={design} element={selected} values={defaults} dispatch={dispatch} />
           <Text size="xs" c="dimmed">
             {widthDots} × {mmToDots(design.height_mm, design.dpi)} dots
           </Text>

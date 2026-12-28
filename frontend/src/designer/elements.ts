@@ -1,4 +1,5 @@
-import { dotsPerMm } from '../utils/units'
+import type { ElementPreview } from '../api/types'
+import { dotsPerMm, mmToDots } from '../utils/units'
 import type {
   Design,
   DesignElement,
@@ -196,6 +197,79 @@ export function rotationTransform(
 
 export function rotatedSize(rotation: Rotation, width: number, height: number) {
   return rotation === 90 || rotation === 270 ? { width: height, height: width } : { width, height }
+}
+
+/** Edges of what an element prints, relative to its position. */
+export interface PrintedBounds {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+/**
+ * The area an element prints on, rotated as printed. Text and codes need their `preview`: the
+ * bounds cover the field and its ink, which can start before the position (the first digit of
+ * an EAN-13, text above a bar code). Null if the size is unknown or nothing is drawn.
+ */
+export function printedBounds(
+  element: DesignElement,
+  preview?: ElementPreview,
+): PrintedBounds | null {
+  if (isDiagonal(element)) {
+    const line = printedDiagonal(element)
+    return { left: 0, top: 0, right: line.width + element.thickness, bottom: line.height }
+  }
+  const shape = shapeSize(element)
+  if (shape) {
+    const { width, height } = rotatedSize(element.rotation, shape.width, shape.height)
+    return { left: 0, top: 0, right: width, bottom: height }
+  }
+  if (!preview?.image) return null
+  return {
+    left: Math.min(0, preview.offset_x),
+    top: Math.min(0, preview.offset_y),
+    right: Math.max(preview.field_width, preview.offset_x + preview.width),
+    bottom: Math.max(preview.field_height, preview.offset_y + preview.height),
+  }
+}
+
+export type Alignment = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
+
+/** Position on one axis for content from `start` to `end` (relative to it) on the label. */
+function alignAxis(to: 'start' | 'center' | 'end', label: number, start: number, end: number) {
+  const size = end - start
+  if (size > label) return 0
+  const edge = to === 'start' ? 0 : to === 'center' ? Math.round((label - size) / 2) : label - size
+  return Math.max(0, edge - start)
+}
+
+/** The new position, on one axis only, that aligns printed bounds to the label. */
+export function alignPosition(
+  bounds: PrintedBounds,
+  design: Pick<Design, 'width_mm' | 'height_mm' | 'dpi'>,
+  alignment: Alignment,
+): { x: number } | { y: number } {
+  const x = (to: 'start' | 'center' | 'end') => ({
+    x: alignAxis(to, mmToDots(design.width_mm, design.dpi), bounds.left, bounds.right),
+  })
+  const y = (to: 'start' | 'center' | 'end') => ({
+    y: alignAxis(to, mmToDots(design.height_mm, design.dpi), bounds.top, bounds.bottom),
+  })
+  switch (alignment) {
+    case 'left':
+      return x('start')
+    case 'center':
+      return x('center')
+    case 'right':
+      return x('end')
+    case 'top':
+      return y('start')
+    case 'middle':
+      return y('center')
+    case 'bottom':
+      return y('end')
+  }
 }
 
 // Bitmap font matrices at 8 dots/mm (height in dots) and the OCR fonts on other printheads.

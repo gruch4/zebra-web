@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ElementPreview } from '../api/types'
 import {
+  alignPosition,
   bitmapFontHeight,
   createElement,
   designTexts,
@@ -8,6 +10,7 @@ import {
   emptyDesign,
   insertVariable,
   normalizeDesign,
+  printedBounds,
   printedDiagonal,
   rescaleDesign,
   rotatedSize,
@@ -193,5 +196,107 @@ describe('element helpers', () => {
     expect(insertVariable(createElement('box', 203), 'x')).toBeNull()
     const design = { ...emptyDesign(), elements: [text('a'), createElement('box', 203)] }
     expect(designTexts(design)).toEqual(['Text'])
+  })
+})
+
+describe('alignment to the label', () => {
+  const label = emptyDesign() // 100 x 50 mm at 203 dpi: 800 x 400 dots
+  const box = { ...(createElement('box', 203) as BoxElement), width: 201, height: 100 }
+
+  function preview(patch: Partial<ElementPreview>): ElementPreview {
+    return {
+      image: 'data:image/png;base64,',
+      width: 100,
+      height: 30,
+      offset_x: 0,
+      offset_y: 0,
+      field_width: 100,
+      field_height: 30,
+      warnings: [],
+      ...patch,
+    }
+  }
+
+  it('changes one axis to the edges or the center', () => {
+    const bounds = printedBounds(box)!
+    expect(alignPosition(bounds, label, 'left')).toEqual({ x: 0 })
+    expect(alignPosition(bounds, label, 'center')).toEqual({ x: 300 }) // 299.5
+    expect(alignPosition(bounds, label, 'right')).toEqual({ x: 599 })
+    expect(alignPosition(bounds, label, 'top')).toEqual({ y: 0 })
+    expect(alignPosition(bounds, label, 'middle')).toEqual({ y: 150 })
+    expect(alignPosition(bounds, label, 'bottom')).toEqual({ y: 300 })
+    // 12 dots/mm at 300 dpi
+    expect(alignPosition(bounds, { ...label, dpi: 300 }, 'right')).toEqual({ x: 999 })
+  })
+
+  it('uses the size of rotated shapes and images as printed', () => {
+    const upright = { left: 0, top: 0, right: 201, bottom: 100 }
+    const turned = { left: 0, top: 0, right: 100, bottom: 201 }
+    expect(printedBounds({ ...box, rotation: 90 })).toEqual(turned)
+    expect(printedBounds({ ...box, rotation: 180 })).toEqual(upright)
+    expect(printedBounds({ ...box, rotation: 270 })).toEqual(turned)
+    const size = { width: 201, height: 100, rotation: 90 as const }
+    const line = { ...(createElement('line', 203) as LineElement), ...size }
+    const ellipse = { ...(createElement('ellipse', 203) as EllipseElement), ...size }
+    const image: ImageElement = {
+      ...size,
+      id: 'i',
+      type: 'image',
+      x: 0,
+      y: 0,
+      bytes_per_row: 26,
+      data: '',
+    }
+    for (const element of [line, ellipse, image]) expect(printedBounds(element)).toEqual(turned)
+  })
+
+  it('includes the thickness a diagonal line is wider by, also when rotated', () => {
+    const line: LineElement = {
+      ...(createElement('line', 203) as LineElement),
+      width: 100,
+      height: 60,
+      thickness: 5,
+      diagonal: 'down',
+    }
+    expect(printedBounds(line)).toMatchObject({ right: 105, bottom: 60 })
+    expect(printedBounds({ ...line, rotation: 90 })).toMatchObject({ right: 65, bottom: 100 })
+  })
+
+  it('measures text and codes by their preview, already rotated', () => {
+    const element = { ...text('a'), rotation: 90 as const }
+    const bounds = printedBounds(element, preview({ field_width: 30, field_height: 120 }))
+    expect(bounds).toEqual({ left: 0, top: 0, right: 100, bottom: 120 })
+    for (const type of ['text', 'barcode', 'qrcode', 'datamatrix', 'pdf417'] as const) {
+      expect(printedBounds(createElement(type, 203))).toBeNull()
+      expect(printedBounds(createElement(type, 203), preview({ image: null }))).toBeNull()
+      expect(printedBounds(createElement(type, 203), preview({}))).not.toBeNull()
+    }
+  })
+
+  it('keeps ink that starts before the position on the label', () => {
+    // An EAN-13 as the backend measures it: the first digit is left of the bars.
+    const ean = printedBounds(
+      createElement('barcode', 203),
+      preview({ width: 207, height: 96, offset_x: -17, field_width: 190, field_height: 100 }),
+    )!
+    expect(ean).toEqual({ left: -17, top: 0, right: 190, bottom: 100 })
+    expect(alignPosition(ean, label, 'left')).toEqual({ x: 17 })
+    expect(alignPosition(ean, label, 'center')).toEqual({ x: 314 }) // ink from 297 to 504
+    expect(alignPosition(ean, label, 'right')).toEqual({ x: 610 })
+    // Text above a Code 128
+    const above = printedBounds(
+      createElement('barcode', 203),
+      preview({ width: 136, height: 106, offset_y: -26, field_width: 136, field_height: 80 }),
+    )!
+    expect(alignPosition(above, label, 'top')).toEqual({ y: 26 })
+    expect(alignPosition(above, label, 'bottom')).toEqual({ y: 320 })
+  })
+
+  it('keeps elements larger than the label at 0', () => {
+    const bounds = { left: -17, top: -26, right: 900, bottom: 500 }
+    for (const alignment of ['left', 'center', 'right'] as const)
+      expect(alignPosition(bounds, label, alignment)).toEqual({ x: 0 })
+    for (const alignment of ['top', 'middle', 'bottom'] as const)
+      expect(alignPosition(bounds, label, alignment)).toEqual({ y: 0 })
   })
 })
