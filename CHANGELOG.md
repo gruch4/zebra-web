@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.5](https://github.com/gruch4/zebra-web/compare/v1.1.4...v1.1.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** bump astral-sh/uv from 0.13.14 to 0.14.0 ([#62](https://github.com/gruch4/zebra-web/issues/62)) ([06c305b](https://github.com/gruch4/zebra-web/commit/06c305b567a170f726a618759da55e3feef0c52a))
+* **deps:** bump the npm-production group in /frontend with 11 updates ([#59](https://github.com/gruch4/zebra-web/issues/59)) ([10fa51c](https://github.com/gruch4/zebra-web/commit/10fa51ca81de9a026eef03b2aa2f9763039fd5a3))
+* **deps:** bump the python-minor-patch group across 1 directory with 6 updates ([#63](https://github.com/gruch4/zebra-web/issues/63)) ([c36bc82](https://github.com/gruch4/zebra-web/commit/c36bc82ff304d22f2b6545e70bd2b47a18692197))
+
 ## [1.1.4](https://github.com/gruch4/zebra-web/compare/v1.1.3...v1.1.4) (2026-12-10)
 
 
