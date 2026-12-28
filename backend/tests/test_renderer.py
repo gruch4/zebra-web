@@ -181,6 +181,13 @@ def test_uppercase_only_fonts_and_code_page_850_warnings():
     assert ocr_b.png != render_zpl("^XA^CI28^PW300^LL50^FO0,0^AEN,28,15^FDA ^FS^XZ").png
 
 
+def test_unchecked_fonts_warn_that_they_are_approximated():
+    # No printout covers P-V yet (docs/print-tests T18).
+    font_p = render_zpl("^XA^PW300^LL50^FO0,0^APN,20,18^FDAbc^FS^XZ")
+    assert [w for w in font_p.warnings if "only approximated" in w] == font_p.warnings != []
+    assert render_zpl("^XA^PW300^LL50^FO0,0^ACN,18,10^FDAbc^FS^XZ").warnings == []
+
+
 def test_right_justified_fields():
     # ^FOx,y,z and ^FTx,y,z with z = 1 (firmware x.14+): the field ends at the origin.
     left = ink_bbox(render("^XA^PW400^LL100^FO300,10^A0N,30,30^FDRIGHT^FS^XZ"))

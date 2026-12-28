@@ -282,6 +282,13 @@ const BITMAP_HEIGHTS: Record<string, number> = {
   F: 26,
   G: 60,
   H: 21,
+  P: 20,
+  Q: 28,
+  R: 35,
+  S: 40,
+  T: 48,
+  U: 59,
+  V: 80,
 }
 const BITMAP_OVERRIDES: Record<number, Record<string, number>> = {
   6: { E: 21, H: 17 },
@@ -289,14 +296,19 @@ const BITMAP_OVERRIDES: Record<number, Record<string, number>> = {
   24: { E: 42, H: 34 },
 }
 
+/** The heights a bitmap font can print at: 1 to 10 times its matrix. Null for scalable fonts. */
+export function bitmapFontHeights(font: string, dpi: number): number[] | null {
+  const base = BITMAP_OVERRIDES[dotsPerMm(dpi)]?.[font] ?? BITMAP_HEIGHTS[font]
+  return base ? Array.from({ length: 10 }, (_, index) => base * (index + 1)) : null
+}
+
 /**
- * Height a bitmap font prints at: a whole multiple (1-10) of its matrix, the nearest to the
- * requested height (^AD,52 prints 54 dots high). Null for scalable fonts.
+ * Height a bitmap font prints at: the multiple of its matrix nearest to the requested height
+ * (^AD,52 prints 54 dots high). Null for scalable fonts.
  */
 export function bitmapFontHeight(font: string, height: number, dpi: number): number | null {
-  const base = BITMAP_OVERRIDES[dotsPerMm(dpi)]?.[font] ?? BITMAP_HEIGHTS[font]
-  if (!base) return null
-  return base * Math.max(1, Math.min(10, Math.round(height / base)))
+  const heights = bitmapFontHeights(font, dpi)
+  return heights && heights[clamp(Math.round(height / heights[0]), 1, 10) - 1]
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))

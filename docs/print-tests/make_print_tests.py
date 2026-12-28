@@ -1,4 +1,4 @@
-"""Write the printer fidelity test labels (T01-T17) as .zpl files next to this script.
+"""Write the printer fidelity test labels (T01-T18) as .zpl files next to this script.
 
 Each label checks one way the preview and a real Zebra printer can differ; README.md says what
 to measure. The labels are 100 x 50 mm at 203 dpi (8 dots/mm) unless noted; run
@@ -234,6 +234,23 @@ TESTS = {
         corner(250, 310), "^FO250,310^BY2^BCN,40,Y,Y,N^FD>;1234^FS\n",
         # Guard bars reached 12-13 dots below the others at h=50 (T09): the same at h=100?
         corner(480, 200), "^FO480,200^BY2^BEN,100,Y,N^FD590123412345^FS\n",
+    ),
+    # Fonts C and P-V at their smallest size, then the widths of narrow and wide letters.
+    "T18_fonts_c_p_v": label(
+        "T18 fonts C and P-V: size, letter widths, lowercase, non-ASCII",
+        corner(20, 20), "^FO20,20^ACN,18,10^FDC: HHHHH iiiii WWWWW Agy 09 \\ ó ą €^FS\n",
+        corner(20, 60), "^FO20,60^APN,20,18^FDHHHHH iiiii WWWWW^FS\n",
+        corner(420, 60), "^FO420,60^APN,20,18^FDP Agy 09 \\ ó ą €^FS\n",
+        corner(20, 100), "^FO20,100^AQN,28,24^FDHHHHH iiiii^FS\n",
+        corner(420, 100), "^FO420,100^AQN,28,24^FDQ Agy 09 ó^FS\n",
+        corner(20, 145), "^FO20,145^ARN,35,31^FDHHHHH iiiii^FS\n",
+        corner(420, 145), "^FO420,145^ARN,35,31^FDR Agy 09^FS\n",
+        corner(20, 200), "^FO20,200^ASN,40,35^FDHHHHH iii^FS\n",
+        corner(420, 200), "^FO420,200^ASN,40,35^FDS Agy 09^FS\n",
+        corner(20, 260), "^FO20,260^ATN,48,42^FDHHH iii^FS\n",
+        corner(420, 260), "^FO420,260^ATN,48,42^FDT Agy^FS\n",
+        corner(20, 325), "^FO20,325^AUN,59,53^FDHH ii Ug^FS\n",
+        corner(460, 315), "^FO460,315^AVN,80,71^FDVHig^FS\n",
     ),
 }  # fmt: skip
 

@@ -4,6 +4,7 @@ import type { ElementPreview } from '../api/types'
 import {
   alignPosition,
   bitmapFontHeight,
+  bitmapFontHeights,
   createElement,
   designTexts,
   drawnRotated,
@@ -141,7 +142,15 @@ describe('element helpers', () => {
     expect(bitmapFontHeight('D', 52, 203)).toBe(54) // ^AD,52 prints like ^AD,54
     expect(bitmapFontHeight('A', 5000, 203)).toBe(90) // at most 10 times
     expect(bitmapFontHeight('E', 28, 300)).toBe(42) // OCR-B is 42 dots high at 12 dots/mm
+    expect(bitmapFontHeight('V', 100, 203)).toBe(80)
     expect(bitmapFontHeight('0', 30, 203)).toBeNull()
+  })
+
+  it('lists the ten heights a bitmap font can print at', () => {
+    expect(bitmapFontHeights('G', 203)).toEqual([60, 120, 180, 240, 300, 360, 420, 480, 540, 600])
+    expect(bitmapFontHeights('P', 203)?.[0]).toBe(20)
+    expect(bitmapFontHeights('H', 300)?.[0]).toBe(34)
+    expect(bitmapFontHeights('0', 203)).toBeNull()
   })
 
   it('brings values from older designs into the printer limits', () => {

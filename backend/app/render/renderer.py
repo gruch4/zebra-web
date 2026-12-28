@@ -65,6 +65,8 @@ _UPPERCASE_FONTS = {"B"}
 _NO_LOWERCASE_FONTS = {"H"}
 _CAPITALS = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
 _NO_LOWERCASE = str.maketrans(string.ascii_lowercase, " " * len(string.ascii_lowercase))
+# P-V are drawn with the fixed-pitch preview font; no printout has checked them yet (T18).
+_UNCHECKED_FONTS = frozenset("PQRSTUV")
 # OCR-A (H) has ASCII characters only; the other bitmap fonts have code page 850 and € (T05:
 # E prints ó, A, B and D print €).
 _ASCII_FONTS = {"H"}
@@ -484,6 +486,11 @@ class _Renderer:
         characters (^CI0-12) replace some ASCII ones, and some fonts have capitals only."""
         name = font_name.upper()
         resident = bitmap_metrics(name) is not None
+        if name in _UNCHECKED_FONTS and text.strip():
+            self.warn(
+                f"Font {name} at {f.x},{f.y} is only approximated: its text can print wider or "
+                "narrower than shown"
+            )
         if resident:
             ascii_only = name in _ASCII_FONTS
             missing = sorted(

@@ -16,7 +16,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import type { ReactNode } from 'react'
 
 import { dotsToMm } from '../utils/units'
-import { ELEMENT_LABELS, RENDERED_TYPES, bitmapFontHeight } from './elements'
+import { ELEMENT_LABELS, RENDERED_TYPES, bitmapFontHeight, bitmapFontHeights } from './elements'
+import { FontSizeFields } from './FontSizeFields'
 import type { DesignerAction } from './store'
 import type { DesignElement, Rotation, Symbology } from './types'
 import { useElementPreview } from './useElementPreview'
@@ -55,9 +56,14 @@ function PreviewWarnings({ element, dpi, values }: Omit<PanelProps, 'dispatch'>)
   )
 }
 
+// The resident fonts under their ZebraDesigner names; the value is the ^A font name. GS (symbols,
+// ^GS) and Swiss Unicode (a font file, ^A@) are not selected with ^A.
 const FONTS = [
-  { value: '0', label: '0 – scalable' },
-  ...['A', 'B', 'D', 'E', 'F', 'G', 'H'].map((f) => ({ value: f, label: `${f} – bitmap` })),
+  { value: '0', label: 'ZEBRA CG Triumvirate BC (0)' },
+  ...['A', 'B', 'C', 'D', 'F', 'G'].map((f) => ({ value: f, label: `ZEBRA ${f}` })),
+  { value: 'H', label: 'ZEBRA OCR-A (H)' },
+  { value: 'E', label: 'ZEBRA OCR-B (E)' },
+  ...['P', 'Q', 'R', 'S', 'T', 'U', 'V'].map((f) => ({ value: f, label: `ZEBRA ${f}` })),
 ]
 
 export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) {
@@ -80,8 +86,6 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
       step?: number
       decimal?: boolean
       mm?: boolean
-      description?: string
-      error?: string
     } = {},
   ): ReactNode {
     return (
@@ -93,8 +97,7 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
         max={opts.max}
         step={opts.step}
         allowDecimal={opts.decimal ?? false}
-        description={opts.description ?? (opts.mm ? `${dotsToMm(value, dpi)} mm` : undefined)}
-        error={opts.error}
+        description={opts.mm ? `${dotsToMm(value, dpi)} mm` : undefined}
         value={value}
         onChange={(v) => v !== '' && set({ [field]: Number(v) }, field)}
       />
@@ -148,40 +151,43 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
     case 'text': {
       // Scalable font 0 takes 10 to 32000 dots (^A, p.12); bitmap fonts print whole multiples.
       const scalable = element.font === '0'
-      const printed = bitmapFontHeight(element.font, element.font_height, dpi)
+      const sizes = bitmapFontHeights(element.font, dpi) ?? undefined
       specific = (
         <>
           {data(element.text, true)}
-          <SimpleGrid cols={2}>
-            <Select
-              label="Font"
-              size="xs"
-              data={FONTS}
-              value={element.font}
-              onChange={(v) =>
-                v &&
-                set({
-                  font: v,
-                  ...(v === '0' && { font_height: Math.max(10, element.font_height) }),
-                  ...(v === '0' &&
-                    element.font_width > 0 && { font_width: Math.max(10, element.font_width) }),
-                })
-              }
-            />
-            {num('Height (dots)', 'font_height', element.font_height, {
-              min: scalable ? 10 : 1,
-              description:
-                printed != null && printed !== element.font_height
-                  ? `prints at ${printed} dots`
-                  : undefined,
-            })}
-            {num('Width (0 = auto)', 'font_width', element.font_width, {
-              error:
-                scalable && element.font_width > 0 && element.font_width < 10
-                  ? 'At least 10 dots'
-                  : undefined,
-            })}
-          </SimpleGrid>
+          <Select
+            label="Font"
+            size="xs"
+            data={FONTS}
+            value={element.font}
+            onChange={(v) =>
+              v &&
+              set({
+                font: v,
+                ...(v === '0' && { font_height: Math.max(10, element.font_height) }),
+                ...(v === '0' &&
+                  element.font_width > 0 && { font_width: Math.max(10, element.font_width) }),
+              })
+            }
+          />
+          <FontSizeFields
+            key={`${element.id}-height`}
+            label="Height"
+            dots={bitmapFontHeight(element.font, element.font_height, dpi) ?? element.font_height}
+            dpi={dpi}
+            min={scalable ? 10 : 1}
+            sizes={sizes}
+            onChange={(dots) => set({ font_height: dots }, 'font_height')}
+          />
+          <FontSizeFields
+            key={`${element.id}-width`}
+            label="Width"
+            dots={element.font_width}
+            dpi={dpi}
+            min={scalable ? 10 : 1}
+            auto
+            onChange={(dots) => set({ font_width: dots }, 'font_width')}
+          />
           <Checkbox
             size="xs"
             label="Text block (wrap within a width)"

@@ -18,3 +18,22 @@ export function dotsToMm(dots: number, dpi: number, decimals = 1): number {
 export function ipsToMmPerSecond(ips: number): number {
   return Math.round(ips * MM_PER_INCH)
 }
+
+export type FontUnit = 'mm' | 'pt' | 'dots'
+
+const MM_PER_POINT = MM_PER_INCH / 72
+
+/** Dots in one unit of a font size. */
+export function dotsPerUnit(unit: FontUnit, dpi: number): number {
+  if (unit === 'dots') return 1
+  return dotsPerMm(dpi) * (unit === 'pt' ? MM_PER_POINT : 1)
+}
+
+/** A font size for display, precise enough to convert back to the same dots at any density. */
+export function dotsToUnit(dots: number, unit: FontUnit, dpi: number): number {
+  return Number((dots / dotsPerUnit(unit, dpi)).toFixed(unit === 'mm' ? 2 : 1))
+}
+
+export function unitToDots(value: number, unit: FontUnit, dpi: number): number {
+  return Math.round(value * dotsPerUnit(unit, dpi))
+}

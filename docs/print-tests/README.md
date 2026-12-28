@@ -109,6 +109,7 @@ Widths are of the bars only, without the human-readable text.
 | T15 | The printer's directory labels for E: and Z: | Not previewed | | E: `TT0003M_.TTF`. Z: `0.TTF` (font 0), A, B, D, E6–E24, F, G, GS, H6–H24, P–V; no `TT0003M_` |
 | T16 | Right justification with `^FO`/`^FT`/`^FW` z = 1; `^TB` text blocks (straight and rotated) next to an `^FB` | The three RIGHT texts end at the vertical line; `^TB` lines 1.25 h apart, printed while their baseline fits (3 and 2) | | As previewed: 38-dot line pitch at h = 30, descenders cut at the block |
 | T17 | `^TB` at h 20 and 50; QR after `^BY…,10` and `^BY…,60`; `^GE` t1–t4; `^BCI` and text-above Code 128; EAN-13 h100 | 4 and 2 lines; QR 8 and 58 dots low; ellipses 3, 3, 4, 5 dots; text of both bar codes outside ^FO, above the bars; guards 12 dots longer | Is the text-above gap (8 dots at ^BY2) 4 modules at other widths? | 4 and 2 lines, 25 and 62 dots apart; QR 8 and 58; ellipses 3, 3, 4, 5 dots (inwards); bars at ^FO with the text above; guards 12 dots longer |
+| T18 | Fonts C and P–V at their smallest size: H×5, i×5, W×5; letters below the baseline; `\`, ó, ą, € | Fixed width: every letter as wide as an H, no gap between P–V letters | Are P–V proportional? What are their widths, gaps, cell heights and baselines? | Not printed yet |
 
 The white streaks at x ≈ 404 and 591–593 dots in every black area are dead printhead dots:
 they are in both runs, at the same place on the label, although the second scan was fed the
