@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/gruch4/zebra-web/compare/v1.1.5...v1.2.0) (2026-12-28)
+
+
+### Features
+
+* **designer:** align the selected element to the label ([#68](https://github.com/gruch4/zebra-web/issues/68)) ([e7e898c](https://github.com/gruch4/zebra-web/commit/e7e898cf5aaa4b0a9aeebaad78718171942bb0fd)), closes [#67](https://github.com/gruch4/zebra-web/issues/67)
+
 ## [1.1.5](https://github.com/gruch4/zebra-web/compare/v1.1.4...v1.1.5) (2026-12-28)
 
 
