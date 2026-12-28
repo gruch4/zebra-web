@@ -133,6 +133,18 @@ describe('PropertiesPanel for text', () => {
     expect(field('Width (dots)')).toHaveValue('0')
   })
 
+  it.each(['Height', 'Width'])('ignores a lone decimal point in %s', async (name) => {
+    const { store, user } = setup({ font_width: 40 })
+    const before = element(store)
+    for (const point of ['.', ',']) {
+      await user.clear(field(`${name} (mm)`))
+      await user.type(field(`${name} (mm)`), point)
+      await user.tab()
+      expect(element(store)).toEqual(before)
+      expect(field(`${name} (mm)`)).toHaveValue(name === 'Height' ? '3.75' : '5')
+    }
+  })
+
   it('follows undo while a field has the focus', async () => {
     const { store, user } = setup()
     await user.clear(field('Height (mm)'))
@@ -153,5 +165,18 @@ describe('PropertiesPanel for text', () => {
     expect(element(store).font_height).toBe(180)
     expect(list('Height (mm)')).toHaveValue('22.5')
     expect(list('Height (dots)')).toHaveValue('180')
+  })
+
+  it('offers only automatic and the widths a bitmap font prints at', async () => {
+    const { store, user } = setup({ font: 'G', font_width: 50 })
+    expect(list('Width (mm)')).toHaveValue('5')
+    expect(list('Width (dots)')).toHaveValue('40')
+    await user.click(list('Width (mm)'))
+    await user.click(await screen.findByRole('option', { name: '10' }))
+    expect(element(store).font_width).toBe(80)
+    await user.click(list('Width (dots)'))
+    await user.click(await screen.findByRole('option', { name: 'auto' }))
+    expect(element(store).font_width).toBe(0)
+    expect(list('Width (pt)')).toHaveValue('auto')
   })
 })

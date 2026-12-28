@@ -16,31 +16,38 @@ interface FontSizeFieldsProps {
   min?: number
   /** Whether 0 is allowed and means automatic. */
   auto?: boolean
-  /** The only sizes the font prints at, in dots. */
-  sizes?: number[]
+  /** The only sizes the font prints at, in dots (bitmap fonts). */
+  sizes?: number[] | null
 }
+
+// The panel is narrow: leave the room to the value.
+const COMPACT = {
+  size: 'xs',
+  rightSectionWidth: 20,
+  styles: { input: { paddingInlineStart: 6 } },
+} as const
 
 /** One font dimension in mm, points and dots: changing any of them changes the others. */
 export function FontSizeFields({ sizes, ...props }: FontSizeFieldsProps) {
-  const { label, dots, dpi, onChange } = props
+  const { label, dots, dpi, onChange, auto } = props
   return (
     <div>
       <Text size="xs" fw={500}>
         {label}
-        {props.auto && ' (0 = automatic)'}
+        {auto && !sizes && ' (0 = automatic)'}
       </Text>
-      <SimpleGrid cols={3} spacing="xs">
+      <SimpleGrid type="container" cols={{ base: 2, '200px': 3 }} spacing={6} verticalSpacing={4}>
         {UNITS.map((unit) =>
           sizes ? (
             <Select
               key={unit}
               label={unit}
               aria-label={`${label} (${unit})`}
-              size="xs"
+              {...COMPACT}
               allowDeselect={false}
-              data={sizes.map((size) => ({
+              data={(auto ? [0, ...sizes] : sizes).map((size) => ({
                 value: String(size),
-                label: String(dotsToUnit(size, unit, dpi)),
+                label: size ? String(dotsToUnit(size, unit, dpi)) : 'auto',
               }))}
               value={String(dots)}
               onChange={(v) => v && onChange(Number(v))}
@@ -82,7 +89,7 @@ function UnitInput({
     <NumberInput
       label={unit}
       aria-label={`${label} (${unit})`}
-      size="xs"
+      {...COMPACT}
       allowNegative={false}
       allowDecimal={unit !== 'dots'}
       step={Number((1 / dotsPerUnit(unit, dpi)).toFixed(6))}
@@ -91,7 +98,8 @@ function UnitInput({
       onValueChange={({ value, floatValue }, event) => {
         // Mantine adds 'increment' and 'decrement' to the sources react-number-format declares.
         const source: string = event.source
-        if (floatValue === undefined) {
+        // Leaving a field with only a decimal point in it reports NaN.
+        if (floatValue === undefined || Number.isNaN(floatValue)) {
           if (source === 'event') setDraft({ text: value, dots })
         } else if (source === 'event') {
           const typed = Math.min(MAX_DOTS, Math.max(lowest, unitToDots(floatValue, unit, dpi)))

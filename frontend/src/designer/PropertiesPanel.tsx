@@ -16,7 +16,14 @@ import { useDebouncedValue } from '@mantine/hooks'
 import type { ReactNode } from 'react'
 
 import { dotsToMm } from '../utils/units'
-import { ELEMENT_LABELS, RENDERED_TYPES, bitmapFontHeight, bitmapFontHeights } from './elements'
+import {
+  ELEMENT_LABELS,
+  RENDERED_TYPES,
+  bitmapFontHeight,
+  bitmapFontHeights,
+  bitmapFontWidth,
+  bitmapFontWidths,
+} from './elements'
 import { FontSizeFields } from './FontSizeFields'
 import type { DesignerAction } from './store'
 import type { DesignElement, Rotation, Symbology } from './types'
@@ -151,7 +158,6 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
     case 'text': {
       // Scalable font 0 takes 10 to 32000 dots (^A, p.12); bitmap fonts print whole multiples.
       const scalable = element.font === '0'
-      const sizes = bitmapFontHeights(element.font, dpi) ?? undefined
       specific = (
         <>
           {data(element.text, true)}
@@ -176,16 +182,17 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
             dots={bitmapFontHeight(element.font, element.font_height, dpi) ?? element.font_height}
             dpi={dpi}
             min={scalable ? 10 : 1}
-            sizes={sizes}
+            sizes={bitmapFontHeights(element.font, dpi)}
             onChange={(dots) => set({ font_height: dots }, 'font_height')}
           />
           <FontSizeFields
             key={`${element.id}-width`}
             label="Width"
-            dots={element.font_width}
+            dots={bitmapFontWidth(element.font, element.font_width, dpi) ?? element.font_width}
             dpi={dpi}
             min={scalable ? 10 : 1}
             auto
+            sizes={bitmapFontWidths(element.font, dpi)}
             onChange={(dots) => set({ font_width: dots }, 'font_width')}
           />
           <Checkbox

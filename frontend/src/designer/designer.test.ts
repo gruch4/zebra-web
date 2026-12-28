@@ -5,6 +5,8 @@ import {
   alignPosition,
   bitmapFontHeight,
   bitmapFontHeights,
+  bitmapFontWidth,
+  bitmapFontWidths,
   createElement,
   designTexts,
   drawnRotated,
@@ -151,6 +153,15 @@ describe('element helpers', () => {
     expect(bitmapFontHeights('P', 203)?.[0]).toBe(20)
     expect(bitmapFontHeights('H', 300)?.[0]).toBe(34)
     expect(bitmapFontHeights('0', 203)).toBeNull()
+  })
+
+  it('knows the widths bitmap fonts print at', () => {
+    expect(bitmapFontWidths('G', 203)?.slice(0, 3)).toEqual([40, 80, 120])
+    expect(bitmapFontWidth('G', 50, 203)).toBe(40)
+    expect(bitmapFontWidth('G', 60, 203)).toBe(80) // halves round up, like the renderer
+    expect(bitmapFontWidth('G', 0, 203)).toBe(0) // automatic
+    expect(bitmapFontWidth('E', 15, 300)).toBe(20)
+    expect(bitmapFontWidth('0', 50, 203)).toBeNull()
   })
 
   it('brings values from older designs into the printer limits', () => {

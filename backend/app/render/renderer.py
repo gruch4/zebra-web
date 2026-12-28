@@ -65,7 +65,8 @@ _UPPERCASE_FONTS = {"B"}
 _NO_LOWERCASE_FONTS = {"H"}
 _CAPITALS = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
 _NO_LOWERCASE = str.maketrans(string.ascii_lowercase, " " * len(string.ascii_lowercase))
-# P-V are drawn with the fixed-pitch preview font; no printout has checked them yet (T18).
+# P-V are drawn with the fixed-pitch preview font; no printout has checked them yet (T18). C is
+# not one of them: the printer lists it as another name of D ("CD Z:D.FNT", T15).
 _UNCHECKED_FONTS = frozenset("PQRSTUV")
 # OCR-A (H) has ASCII characters only; the other bitmap fonts have code page 850 and € (T05:
 # E prints ó, A, B and D print €).
