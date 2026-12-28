@@ -301,8 +301,13 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
   | Print mode (tear-off, peel, cutter) and backfeed | `^MM ~JS ^XB` | from printer |
 
   Commands that change the printer permanently or perform actions (`^JUS`, calibration, reset,
-  cancel, configuration labels, network settings) are never sent. Settings a label does send
-  stay active on the printer until another label or the settings page changes them.
+  cancel, reprint, configuration labels, network, clock, alert and sensor settings) are never
+  sent. Settings a label does send stay active on the printer until another label or the
+  settings page changes them.
+- **Settings left on by an earlier label.** Printers keep some ZPL settings from one label to the
+  next. Designs reset `^LR ^PM ^FW ^CV ^JM` and the units of `^MU`, but not the label position and
+  orientation (`^LT ^LS ^PO`), because those are printer settings too. After a label with `^MCN`
+  (keep the image), the next design can still show that label once; designs turn it off after that.
 - Calibration (`~JC`) feeds a few labels. Run it after changing the media type.
 - Text uses `^CI28` (UTF-8), so national characters such as Polish ones print correctly with
   the printer's scalable font.

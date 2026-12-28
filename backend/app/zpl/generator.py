@@ -445,11 +445,17 @@ def generate_zpl(
     lines = [
         "^XA",
         "^CI28",
+        # Some settings stay on in the printer after a job that set them (T13), so designs reset
+        # them: units and print density before the first size, then reverse and mirror printing,
+        # the default rotation and justification (^FO without its third parameter uses ^FW's)
+        # and code validation. ^MCY only clears the image after this label, so one kept by ^MCN
+        # still shows on it once (Zebra's ^FV example). ^PO, ^LS and ^LT are left alone: they are
+        # also set on the printer's settings page.
+        "^MUD^JMA",
         f"^PW{design.width_dots}",
         f"^LL{design.height_dots}",
         "^LH0,0",
-        # Reverse and mirror printing stay on in the printer after a job that set them.
-        "^LRN^PMN",
+        "^LRN^PMN^FWN,0^MCY^CVN",
     ]
     template = values is None
     lines += [
