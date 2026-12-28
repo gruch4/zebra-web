@@ -168,7 +168,7 @@ function SettingInput({
     )
   }
   const length = isLengthField(key)
-  const limits = displayLimits(key, dpi)
+  const limits = displayLimits(key, dpi, setting.choices)
   return (
     <NumberInput
       label={length ? `${setting.label} (mm)` : setting.label}
@@ -311,7 +311,11 @@ export function PrinterSettingsPage() {
       ),
     )
 
-  const errors = form ? validateDisplay(form, dpi) : {}
+  const choices = Object.fromEntries(
+    (settings.data?.settings ?? []).map((setting) => [setting.name, setting.choices]),
+  )
+  // Only what was edited: a value the printer reports itself must not block saving the others.
+  const errors = validateDisplay(edits, dpi, choices)
   const changes = form && initial ? changedSettings(initial, fromDisplay(form, dpi)) : {}
   const dirty = Object.keys(changes).length > 0
 

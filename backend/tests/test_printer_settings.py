@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import httpx
+import pytest
 
 from app.printer.emulator import PrinterEmulator
 from app.zpl.printer_settings import DEFAULT_POLICY, strip_printer_settings
@@ -182,3 +183,46 @@ def test_hardware_memory_and_network_commands_are_always_removed():
         "printer sleep",
     }
     assert all(r.group is None for r in result.removed)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        *("^ND2,P,192.0.2.10", "^WX09", "^KC1", "^SXA,B,Y,Y,192.0.2.1,80", "^SQA,B,Y"),
+        *("^ST01,02,2026", "^SI1,50", "^XSN,N", "^HR", "^JJ1,0", "^JWH", "^JHE", "~JFN", "^MWN"),
+        *("^MAC,Y,100", "^MIR,call", "^KV0,9", "^CN1", "^CP0", "^PN0", "~PL010", "~WQES"),
+        *("^TOR:A.GRF,E:B.GRF", "^JI", "~JI", "~JQ", "^HT", "^HL", "~HL"),
+    ],
+)
+def test_configuration_and_action_commands_are_never_sent(command: str):
+    zpl = f"^XA{command}^FO0,0^FDa^FS^XZ"
+    result = strip_printer_settings(zpl, {group: "label" for group in DEFAULT_POLICY})
+    assert result.zpl == "^XA^FO0,0^FDa^FS^XZ"
+    assert commands(result.removed) == [command]
+    assert result.removed[0].group is None
+
+
+def test_commands_that_differ_only_in_their_prefix_are_told_apart():
+    from_label = {group: "label" for group in DEFAULT_POLICY}
+    zpl = "~PR^XA^PR4~JSN^JST^PMN^FO0,0^FDa^FS^XZ"
+    result = strip_printer_settings(zpl, from_label)
+    # ~PR reprints the last label and ^JS selects a sensor; ^PR and ~JS are the label's settings.
+    assert result.zpl == "^XA^PR4~JSN^PMN^FO0,0^FDa^FS^XZ"
+    assert {r.command: r.description for r in result.removed} == {
+        "~PR": "reprint of the last label",
+        "^JST": "media sensor selection",
+    }
+    assert {k.command: k.group for k in result.kept} == {
+        "^PR4": "darkness_speed",
+        "~JSN": "print_mode",
+    }
+
+
+def test_changed_control_characters_do_not_hide_the_prefix():
+    result = strip_printer_settings("^XA^CC//CT+/PR4+PR/FO0,0/FDa/FS/XZ")
+    assert result.zpl == "^XA^CC//CT+/PR4/FO0,0/FDa/FS/XZ"
+
+
+def test_rfid_encoding_and_clock_fields_are_label_content():
+    zpl = "^XA^SL1,1^SO2,1^RS8^RFW,H^FD1122^FS^FO0,0^FC%^FD%d^FS^XZ^XA^WDZ:*.FNT^XZ"
+    assert strip_printer_settings(zpl).zpl == zpl

@@ -64,6 +64,37 @@ describe('Printer settings', () => {
     await waitFor(() => expect(actions).toEqual(['calibrate']))
   })
 
+  it('saves other settings when a reported value is outside the known limits', async () => {
+    const writes: unknown[] = []
+    server.use(
+      http.get('/api/printers/1/settings', () =>
+        HttpResponse.json({
+          settings: [
+            // A 600 dpi printhead, and a label top only some 600 dpi printers accept.
+            { name: 'print_width', label: 'Print width', value: '2496', choices: '2 to 2496' },
+            { name: 'label_top', label: 'Label top', value: '-240', choices: '-240 to 240' },
+            { name: 'darkness', label: 'Darkness', value: '15.0', choices: '0.0 to 30.0' },
+          ],
+          info: {},
+        }),
+      ),
+      http.get('/api/printers/actions', () => HttpResponse.json([])),
+      http.put('/api/printers/1/settings', async ({ request }) => {
+        writes.push(await request.json())
+        return HttpResponse.json({ sent: '' })
+      }),
+    )
+    const { user } = renderRoute('/printers/1')
+
+    const darkness = await screen.findByLabelText('Darkness')
+    await user.clear(darkness)
+    await user.type(darkness, '20')
+    const save = screen.getByRole('button', { name: 'Save to printer' })
+    expect(save).toBeEnabled()
+    await user.click(save)
+    await waitFor(() => expect(writes).toEqual([{ darkness: 20 }]))
+  })
+
   it('chooses which embedded label settings the printer replaces', async () => {
     const updates: unknown[] = []
     server.use(

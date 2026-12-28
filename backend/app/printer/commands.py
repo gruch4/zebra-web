@@ -29,7 +29,9 @@ _ORIENTATION_ZPL = {"normal": "N", "inverted": "I"}
 class PrinterSettings(BaseModel):
     """Settings that can be changed from the UI. All fields optional on update."""
 
-    print_width: int | None = Field(None, ge=2, le=1344, description="Print width in dots (^PW)")
+    # The printer reduces a ^PW beyond its printhead itself; heads differ too much for a limit
+    # here (832 dots for 104 mm at 203 dpi, 2496 at 600 dpi).
+    print_width: int | None = Field(None, ge=2, le=32000, description="Print width in dots (^PW)")
     label_length: int | None = Field(None, ge=1, le=32000, description="Label length in dots (^LL)")
     darkness: int | None = Field(None, ge=0, le=30, description="Darkness 0-30 (~SD)")
     speed: int | None = Field(None, ge=1, le=14, description="Print speed in ips (^PR)")

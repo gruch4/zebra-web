@@ -1035,3 +1035,10 @@ def test_font0_capitals_are_taller_than_the_em_suggests():
     # T04: the H of ^A0N,50 prints 38 dots high (the bundled font's capitals: 36).
     bbox = ink_bbox(render("^XA^PW400^LL100^FO10,20^A0N,50,50^FDH^FS^XZ"))
     assert bbox is not None and 37 <= bbox[3] - bbox[1] <= 39
+
+
+def test_code_validation_warns_only_when_it_is_turned_on():
+    label = "^FO10,10^A0N,30,30^FDa^FS^XZ"
+    assert render_zpl(f"^XA^CVN{label}").warnings == []
+    assert render_zpl(f"^XA^CV{label}").warnings == []
+    assert any("^CVY" in warning for warning in render_zpl(f"^XA^CVY{label}").warnings)

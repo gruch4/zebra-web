@@ -424,6 +424,9 @@ class _Renderer:
             case "JM":
                 if (_arg(args, 0) or "A").upper() == "B":
                     self.warn("^JMB (half dot density) is not shown in the preview")
+            case "CV":
+                if (_arg(args, 0) or "N").upper() == "Y":
+                    self.warn("^CVY (INVALID in place of wrong bar code data) is not previewed")
             case "MU":
                 if (_arg(args, 0) or "D").upper() != "D":
                     self.warn("^MU units other than dots are not supported in the preview")

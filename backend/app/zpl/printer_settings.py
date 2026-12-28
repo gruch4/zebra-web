@@ -99,6 +99,41 @@ PRINTER_SETTINGS: dict[str, str] = {
     "WP": "wireless port",
     "WR": "wireless retry",
     "WS": "wireless settings",
+    "WX": "wireless security settings",
+    "ND": "network settings",
+    "KC": "network client identifier",
+    "SX": "alert configuration",
+    "SQ": "alert configuration",
+    "ST": "clock date and time",
+    "SI": "media sensor intensity",
+    "XS": "media calibration settings",
+    "HR": "RFID tag calibration",
+    "JJ": "auxiliary port settings",
+    "JW": "ribbon tension",
+    "JH": "early warning settings",
+    "JF": "battery condition settings",
+    "MW": "head cold warning",
+    "MA": "maintenance alerts",
+    "MI": "maintenance alert message",
+    "KV": "kiosk settings",
+    "CN": "media cut",
+    "CP": "kiosk label removal",
+    "PN": "kiosk presenter cycle",
+    "PL": "kiosk present length",
+    "TO": "object copy",
+    "WQ": "printer status label",
+    "JI": "ZBI start",
+    "JQ": "ZBI stop",
+    "HT": "font link query",
+    "HL": "RFID log query",
+}
+
+# Commands whose meaning depends on the prefix and whose other form is in PRINTER_SETTINGS or is
+# label layout: ^PR is the print speed, ~JS the backfeed sequence and ^PM mirror printing.
+PREFIXED_SETTINGS: dict[str, str] = {
+    "~PR": "reprint of the last label",
+    "^JS": "media sensor selection",
+    "~PM": "printer decommissioning",
 }
 
 # Groups of settings whose source (label or printer) is configurable per printer.
@@ -161,10 +196,11 @@ def strip_printer_settings(zpl: str, policy: Mapping[str, str] | None = None) ->
     parts: list[str] = []
     last = 0
     for command in tokenize(zpl):
-        description = PRINTER_SETTINGS.get(command.code)
+        prefixed = PREFIXED_SETTINGS.get(command.name)
+        description = prefixed or PRINTER_SETTINGS.get(command.code)
         if description is None or command.end <= command.start:
             continue
-        group = _GROUP_OF.get(command.code)
+        group = None if prefixed else _GROUP_OF.get(command.code)
         setting = EmbeddedSetting(zpl[command.start : command.end].strip(), description, group)
         if group is not None and sources[group] == "label":
             kept.append(setting)

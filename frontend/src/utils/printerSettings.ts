@@ -12,13 +12,28 @@ export type SettingsForm = {
 }
 
 export const NUMBER_LIMITS: Record<string, { min: number; max: number }> = {
-  print_width: { min: 2, max: 1344 },
+  // Printheads differ (832 dots for 104 mm at 203 dpi, 2496 at 600 dpi): `numberLimits` takes the
+  // width the printer reports, this is only the most the API accepts.
+  print_width: { min: 2, max: 32000 },
   label_length: { min: 1, max: 32000 },
   darkness: { min: 0, max: 30 },
   speed: { min: 1, max: 14 },
   tear_off: { min: -120, max: 120 },
   label_top: { min: -120, max: 120 },
   label_shift: { min: -9999, max: 9999 },
+}
+
+/** Limits of a setting in printer units, with the printer's own range for the print width. */
+function numberLimits(key: string, choices?: string | null): { min: number; max: number } {
+  const limits = NUMBER_LIMITS[key]
+  const range = key === 'print_width' ? parseRange(choices) : null
+  return range ?? limits
+}
+
+/** The range in choices such as "2 to 832". */
+function parseRange(choices?: string | null): { min: number; max: number } | null {
+  const range = /^\s*(-?\d+(?:\.\d+)?)\s+to\s+(-?\d+(?:\.\d+)?)\s*$/i.exec(choices ?? '')
+  return range && { min: Number(range[1]), max: Number(range[2]) }
 }
 
 function toInt(value: string | null): number | null {
@@ -92,9 +107,16 @@ export function changedSettings(
   return update as PrinterSettingsUpdate
 }
 
-export function validateSettings(form: SettingsForm): Record<string, string> {
+/** The choices the printer reports for each setting. */
+export type SettingChoices = Record<string, string | null>
+
+export function validateSettings(
+  form: Partial<SettingsForm>,
+  choices: SettingChoices = {},
+): Record<string, string> {
   const errors: Record<string, string> = {}
-  for (const [key, { min, max }] of Object.entries(NUMBER_LIMITS)) {
+  for (const key of Object.keys(NUMBER_LIMITS)) {
+    const { min, max } = numberLimits(key, choices[key])
     const value = form[key as keyof SettingsForm]
     if (typeof value === 'number' && (value < min || value > max || !Number.isInteger(value))) {
       errors[key] = `Must be a whole number between ${min} and ${max}`
@@ -136,7 +158,9 @@ export function toDisplay(form: SettingsForm, dpi: number): SettingsForm {
 }
 
 /** Convert displayed values (lengths in mm) back to the dots the printer uses. */
-export function fromDisplay(display: SettingsForm, dpi: number): SettingsForm {
+export function fromDisplay(display: SettingsForm, dpi: number): SettingsForm
+export function fromDisplay(display: Partial<SettingsForm>, dpi: number): Partial<SettingsForm>
+export function fromDisplay(display: Partial<SettingsForm>, dpi: number): Partial<SettingsForm> {
   const form = { ...display }
   for (const key of LENGTH_FIELDS) {
     const mm = display[key]
@@ -145,19 +169,27 @@ export function fromDisplay(display: SettingsForm, dpi: number): SettingsForm {
   return form
 }
 
-export function displayLimits(key: string, dpi: number): { min: number; max: number } | undefined {
-  const limits = NUMBER_LIMITS[key]
+export function displayLimits(
+  key: string,
+  dpi: number,
+  choices?: string | null,
+): { min: number; max: number } | undefined {
+  const limits = numberLimits(key, choices)
   if (!limits || !isLengthField(key)) return limits
   const step = dotsPerStep(key, dpi)
   return { min: dotsToMm(limits.min * step, dpi, 2), max: dotsToMm(limits.max * step, dpi, 2) }
 }
 
 /** Validate displayed values; length errors are reported in millimetres. */
-export function validateDisplay(display: SettingsForm, dpi: number): Record<string, string> {
-  const errors = validateSettings(fromDisplay(display, dpi))
+export function validateDisplay(
+  display: Partial<SettingsForm>,
+  dpi: number,
+  choices: SettingChoices = {},
+): Record<string, string> {
+  const errors = validateSettings(fromDisplay(display, dpi), choices)
   for (const key of Object.keys(errors)) {
     if (isLengthField(key)) {
-      const { min, max } = displayLimits(key, dpi)!
+      const { min, max } = displayLimits(key, dpi, choices[key])!
       errors[key] = `Must be between ${min} and ${max} mm`
     }
   }
@@ -167,12 +199,12 @@ export function validateDisplay(display: SettingsForm, dpi: number): Record<stri
 /** "2 to 832" in dots becomes "0.25 – 104.1 mm"; other choices are returned unchanged. */
 export function describeChoices(key: string, choices: string | null, dpi: number): string | null {
   if (!choices) return null
-  const range = /^\s*(-?\d+(?:\.\d+)?)\s+to\s+(-?\d+(?:\.\d+)?)\s*$/i.exec(choices)
+  const range = parseRange(choices)
   if (range && isLengthField(key)) {
-    return `${dotsToMm(Number(range[1]), dpi, 2)} – ${dotsToMm(Number(range[2]), dpi, 2)} mm`
+    return `${dotsToMm(range.min, dpi, 2)} – ${dotsToMm(range.max, dpi, 2)} mm`
   }
   if (range && key === 'speed') {
-    return `${ipsToMmPerSecond(Number(range[1]))} – ${ipsToMmPerSecond(Number(range[2]))} mm/s`
+    return `${ipsToMmPerSecond(range.min)} – ${ipsToMmPerSecond(range.max)} mm/s`
   }
   return choices
 }
@@ -183,8 +215,6 @@ export function speedOptions(choices: string | null): { value: string; label: st
   const [low, high] = range ? [Number(range[1]), Number(range[2])] : [2, 6]
   const options = []
   for (let ips = low; ips <= high; ips++) {
-    // ^PR has no 7 ips: its rates are 2-6 and 8-12 ips (p.245).
-    if (ips === 7) continue
     options.push({ value: String(ips), label: `${ipsToMmPerSecond(ips)} mm/s` })
   }
   return options

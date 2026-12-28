@@ -185,7 +185,9 @@ def test_generate_zpl_with_and_without_values():
     )
     assert design_variables(design) == ["name", "sku"]
     template = generate_zpl(design)
-    assert template.startswith("^XA\n^CI28\n^PW400\n^LL200\n^LH0,0\n^LRN^PMN\n")
+    assert template.startswith(
+        "^XA\n^CI28\n^MUD^JMA\n^PW400\n^LL200\n^LH0,0\n^LRN^PMN^FWN,0^MCY^CVN\n"
+    )
     assert "{{name}}" in template
     filled = generate_zpl(design, {"name": "A_B", "sku": "42"}, now=datetime(2026, 1, 2))
     assert "^FDName: A_B 2026-01-02^FS" in filled
@@ -256,8 +258,28 @@ def test_large_images_are_split_into_graphic_field_strips():
     assert "^FO5,1006^GFA,20100,20100,100," in zpl
 
 
-def test_generated_template_resets_reverse_and_mirror_printing():
-    assert "^LRN^PMN" in generate_zpl(Design())
+def test_generated_design_resets_settings_that_stay_on():
+    zpl = generate_zpl(Design())
+    for reset in ("^LRN", "^PMN", "^FWN,0", "^MCY", "^CVN", "^JMA", "^MUD"):
+        assert reset in zpl
+    # Units and density apply to the sizes after them.
+    assert zpl.index("^MUD") < zpl.index("^JMA") < zpl.index("^PW")
+
+
+@pytest.mark.parametrize("setting", ["^FWN,1", "^FWR,1", "^PMY", "^LRY", "^LH50,50", "^CI0"])
+def test_design_prints_the_same_after_a_label_that_left_a_setting_on(setting: str):
+    design = Design(
+        elements=[
+            TextElement(id="t", x=300, y=100, text="Zażółć"),
+            BarcodeElement(id="b", x=300, y=200),
+        ]
+    )
+    zpl = generate_zpl(design)
+    earlier = f"^XA{setting}^FO10,10^A0N,30,30^FDearlier^FS^XZ\n"
+    alone = render_zpl(zpl)
+    after = render_zpl(earlier + zpl, index=1)
+    assert after.png == alone.png
+    assert after.fields == alone.fields
 
 
 def test_generated_design_renders_without_warnings():

@@ -169,8 +169,8 @@ describe('printer settings in millimetres', () => {
 
   it('reports length errors and ranges in millimetres, speed in mm/s', () => {
     const display = { ...toDisplay(form, 203), print_width: 500 }
-    expect(validateDisplay(display, 203)).toEqual({
-      print_width: 'Must be between 0.25 and 168 mm',
+    expect(validateDisplay(display, 203, { print_width: '2 to 832' })).toEqual({
+      print_width: 'Must be between 0.25 and 104 mm',
     })
     expect(describeChoices('label_length', '1 to 32000', 203)).toBe('0.13 – 4000 mm')
     expect(describeChoices('darkness', '0.0 to 30.0', 203)).toBe('0.0 to 30.0')
@@ -180,8 +180,23 @@ describe('printer settings in millimetres', () => {
       { value: '3', label: '76 mm/s' },
       { value: '4', label: '102 mm/s' },
     ])
-    // ^PR has no 7 ips.
-    expect(speedOptions('6 to 8').map((o) => o.value)).toEqual(['6', '8'])
+    expect(speedOptions('6 to 8')).toEqual([
+      { value: '6', label: '152 mm/s' },
+      { value: '7', label: '178 mm/s' },
+      { value: '8', label: '203 mm/s' },
+    ])
+  })
+
+  it('limits the print width to what the printer reports', () => {
+    const choices = { print_width: '2 to 2496' }
+    expect(validateDisplay({ print_width: 104 }, 600, choices)).toEqual({})
+    expect(validateDisplay({ print_width: 105 }, 600, choices)).toEqual({
+      print_width: 'Must be between 0.08 and 104 mm',
+    })
+    expect(displayLimits('print_width', 203, '2 to 832')).toEqual({ min: 0.25, max: 104 })
+    // Without a range from the printer, wide and high-resolution heads are still accepted.
+    expect(validateDisplay({ print_width: 168 }, 300)).toEqual({})
+    expect(validateDisplay({ print_width: 104 }, 600, { print_width: null })).toEqual({})
   })
 
   it('doubles the tear-off step on 600 dpi printers', () => {

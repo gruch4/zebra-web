@@ -104,6 +104,14 @@ def test_settings_to_zpl():
 def test_settings_validation():
     with pytest.raises(ValueError):
         PrinterSettings(darkness=31)
+    with pytest.raises(ValueError):
+        PrinterSettings(print_width=1)
+
+
+def test_print_width_of_high_resolution_and_wide_printheads():
+    # 104 mm at 600 dpi and 168 mm at 300 dpi
+    for dots in (2496, 2016):
+        assert settings_to_zpl(PrinterSettings(print_width=dots)) == f"^XA^PW{dots}^JUS^XZ\n"
 
 
 def test_curated_settings_uses_fallback_keys():
