@@ -30,10 +30,10 @@ through a REST API.
 
 ## Highlights
 
-- **Visual label designer:** text, Code 128/39, EAN, UPC, ITF, QR, Data Matrix, PDF417, boxes,
-  lines, ellipses and images/logos, with undo/redo, grid and snapping, alignment to the label,
-  layers and template variables. Fonts have their ZebraDesigner names, and text is sized in mm,
-  points or dots.
+- **Visual label designer:** text, Code 128/39, GS1-128, EAN, UPC, ITF, QR, Data Matrix, PDF417,
+  boxes, lines, ellipses and images/logos, with undo/redo, grid and snapping, alignment to the
+  label, layers and template variables. Fonts have their ZebraDesigner names, and text is sized in
+  mm, points or dots.
 - **Accurate local preview:** a built-in ZPL renderer draws every label on your server; nothing
   is sent to an online service. Its output has been [checked against real
   printouts](docs/print-results.md), and anything it cannot draw is listed under the preview.
@@ -180,6 +180,12 @@ Any text or barcode field (or raw ZPL) can contain `{{variable}}` placeholders. 
 `{{time}}`, `{{datetime}}` and `{{year}}` are filled in automatically. In the designer's
 *Variables* tab you can give each variable a label, a default value, a type (text, number,
 date) and mark it required. These settings drive the form on the *Print from template* page.
+
+**GS1-128** data is written with its application identifiers in parentheses, for example
+`(01){{gtin}}(17){{expiry}}(10){{lot}}`. The designer adds the FNC1 characters, pads GTINs of 8, 12
+or 13 digits to 14, and writes `YYYY-MM-DD` dates as `YYMMDD`. Data with a wrong length, check digit
+or character is not printed; in a mass print that row is reported and skipped. ZPL exported with its
+placeholders does not have these conversions and checks, so its values must already be in GS1 format.
 
 For mass printing, the first row (CSV/TSV/XLSX) or the object keys (JSON/YAML) are the column
 names. They are matched to variables by name, and you can change the mapping or use a fixed

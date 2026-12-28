@@ -1,7 +1,7 @@
 """Resolving label content and sending print jobs."""
 
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 
 from fastapi import HTTPException, status
@@ -15,7 +15,7 @@ from app.models import Label, Printer, PrintJob
 from app.printer.client import PrinterClient, PrinterError
 from app.render.lexer import Command, tokenize
 from app.render.renderer import PRINTING
-from app.zpl.generator import Design, design_variables, generate_zpl
+from app.zpl.generator import Design, design_problems, design_variables, generate_zpl
 from app.zpl.printer_settings import strip_printer_settings
 from app.zpl.templating import (
     TemplateError,
@@ -139,6 +139,19 @@ def render_label(label: Label, values: Mapping[str, str], *, now: datetime | Non
     return substitute_zpl(label.zpl, values, now=now)
 
 
+def label_checker(label: Label) -> Callable[[Mapping[str, str]], dict[str, str]]:
+    """A function that finds the bar codes of the label that cannot hold given values."""
+    if label.kind != "design" or not label.design:
+        return lambda values: {}
+    design = Design.model_validate(label.design)
+    return lambda values: design_problems(design, values)
+
+
+def _refuse(problems: dict[str, str]) -> None:
+    if problems:
+        raise TemplateError(invalid=problems)
+
+
 def resolve_label(
     label: Label, provided: Mapping[str, str] | None, *, strict: bool = True
 ) -> tuple[str, dict[str, str]]:
@@ -150,6 +163,8 @@ def resolve_label(
         strict=strict,
         field_only=label_field_variables(label),
     )
+    if strict:
+        _refuse(label_checker(label)(values))
     return render_label(label, values), values
 
 
@@ -174,6 +189,8 @@ def resolve_design(
 ):
     names = design_variables(design)
     values = resolve_values(names, definitions, provided, strict=strict, field_only=names)
+    if strict:
+        _refuse(design_problems(design, values))
     return generate_zpl(design, values), values
 
 

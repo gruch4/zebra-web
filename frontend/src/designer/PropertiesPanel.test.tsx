@@ -6,12 +6,16 @@ import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { server } from '../test/server'
-import { createElement, emptyDesign } from './elements'
+import { GS1_EXAMPLE, createElement, emptyDesign } from './elements'
 import { PropertiesPanel } from './PropertiesPanel'
 import { useDesigner, type DesignerState } from './store'
-import type { TextElement } from './types'
+import type { BarcodeElement, DesignElement, TextElement } from './types'
 
 function setup(patch: Partial<TextElement> = {}, dpi = 203) {
+  return setupElement({ ...(createElement('text', 203) as TextElement), ...patch }, dpi)
+}
+
+function setupElement(element: DesignElement, dpi = 203) {
   const store = {} as { state: DesignerState; dispatch: ReturnType<typeof useDesigner>[1] }
   function Harness() {
     const [state, dispatch] = useDesigner(emptyDesign(dpi))
@@ -26,7 +30,6 @@ function setup(patch: Partial<TextElement> = {}, dpi = 203) {
       </MantineProvider>
     </QueryClientProvider>,
   )
-  const element = { ...(createElement('text', 203) as TextElement), ...patch }
   act(() => store.dispatch({ type: 'add', element }))
   return { store, user: userEvent.setup() }
 }
@@ -35,24 +38,59 @@ const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { 
 const list = (name: string) => screen.getByRole<HTMLInputElement>('combobox', { name })
 const heights = () => ['mm', 'pt', 'dots'].map((unit) => field(`Height (${unit})`).value)
 
+function servePreview(warnings: string[] = []) {
+  server.use(
+    http.post('/api/designer/element-preview', () =>
+      HttpResponse.json({
+        image: null,
+        width: 0,
+        height: 0,
+        offset_x: 0,
+        offset_y: 0,
+        field_width: 0,
+        field_height: 0,
+        warnings,
+      }),
+    ),
+  )
+}
+
+describe('PropertiesPanel for bar codes', () => {
+  const barcode = (patch: Partial<BarcodeElement> = {}) => ({
+    ...(createElement('barcode', 203) as BarcodeElement),
+    ...patch,
+  })
+  const element = (store: { state: DesignerState }) =>
+    store.state.design.elements[0] as BarcodeElement
+
+  it('starts a GS1-128 with example data and explains its format', async () => {
+    servePreview()
+    const { store, user } = setupElement(barcode())
+    expect(screen.queryByText(/Application identifiers/)).not.toBeInTheDocument()
+    await user.click(list('Symbology'))
+    await user.click(await screen.findByRole('option', { name: 'GS1-128' }))
+    expect(element(store)).toMatchObject({ symbology: 'gs1_128', data: GS1_EXAMPLE })
+    expect(screen.getByText(/Application identifiers in parentheses/)).toBeInTheDocument()
+    // Neither the wide-to-narrow ratio nor a check digit can be chosen for it.
+    expect(screen.queryByRole('textbox', { name: 'Ratio' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /check digit/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps data that was typed, and shows what is wrong with it', async () => {
+    servePreview(['(01) needs 14 digits'])
+    const { store, user } = setupElement(barcode({ data: '(01){{gtin}}' }))
+    await user.click(list('Symbology'))
+    await user.click(await screen.findByRole('option', { name: 'GS1-128' }))
+    expect(element(store).data).toBe('(01){{gtin}}')
+    expect(await screen.findByText('(01) needs 14 digits')).toBeInTheDocument()
+  })
+})
+
 describe('PropertiesPanel for text', () => {
   let element: (store: { state: DesignerState }) => TextElement
   beforeEach(() => {
     element = (store) => store.state.design.elements[0] as TextElement
-    server.use(
-      http.post('/api/designer/element-preview', () =>
-        HttpResponse.json({
-          image: null,
-          width: 0,
-          height: 0,
-          offset_x: 0,
-          offset_y: 0,
-          field_width: 0,
-          field_height: 0,
-          warnings: [],
-        }),
-      ),
-    )
+    servePreview()
   })
 
   it('shows ZebraDesigner font names and stores the ZPL font name', async () => {

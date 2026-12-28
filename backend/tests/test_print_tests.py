@@ -16,4 +16,4 @@ def test_print_test_labels_render(path: Path):
 
 
 def test_all_print_tests_are_present():
-    assert len(list(PRINT_TESTS.glob("T*.zpl"))) == 19
+    assert len(list(PRINT_TESTS.glob("T*.zpl"))) == 20
