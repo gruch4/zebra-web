@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../api/client'
 import type { ElementPreview } from '../api/types'
+import { printedBounds, type PrintedBounds } from './elements'
 import type { DesignElement } from './types'
 
 /**
@@ -27,4 +28,18 @@ export function useElementPreview(
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   })
+}
+
+/**
+ * The area the element prints on, or null until it is known. Text and codes are measured by
+ * the preview the canvas requests: this only reads it from the cache, for exactly the current
+ * content, so typing causes no extra requests and an outdated size is never used.
+ */
+export function usePrintedBounds(
+  element: DesignElement,
+  dpi: number,
+  values?: Record<string, string>,
+): PrintedBounds | null {
+  const preview = useElementPreview(element, dpi, false, values)
+  return printedBounds(element, preview.isPlaceholderData ? undefined : preview.data)
 }

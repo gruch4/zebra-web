@@ -31,8 +31,8 @@ through a REST API.
 ## Highlights
 
 - **Visual label designer:** text, Code 128/39, EAN, UPC, ITF, QR, Data Matrix, PDF417, boxes,
-  lines, ellipses and images/logos, with undo/redo, grid and snapping, layers and template
-  variables.
+  lines, ellipses and images/logos, with undo/redo, grid and snapping, alignment to the label,
+  layers and template variables.
 - **Accurate local preview:** a built-in ZPL renderer draws every label on your server; nothing
   is sent to an online service. Its output has been [checked against real
   printouts](docs/print-results.md), and anything it cannot draw is listed under the preview.
