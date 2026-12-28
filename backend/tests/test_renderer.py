@@ -385,7 +385,7 @@ def test_datamatrix_escape_sequences():
 
 
 def test_itf_check_digit():
-    assert barcodes._mod10("400638133393") == "1"  # EAN-13 4006381333931
+    assert barcodes.mod10("400638133393") == "1"  # EAN-13 4006381333931
     assert barcodes.linear("itf", "123456", check_digit=True).text == "01234565"
     assert barcodes.linear("itf", "123456").text == "123456"
     plain = render_zpl("^XA^PW600^LL100^FO0,0^B2N,50,Y,N,N^FD123456^FS^XZ")

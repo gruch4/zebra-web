@@ -1,4 +1,4 @@
-"""Write the printer fidelity test labels (T01-T18) as .zpl files next to this script.
+"""Write the printer fidelity test labels (T01-T19) as .zpl files next to this script.
 
 Each label checks one way the preview and a real Zebra printer can differ; README.md says what
 to measure. The labels are 100 x 50 mm at 203 dpi (8 dots/mm) unless noted; run
@@ -251,6 +251,23 @@ TESTS = {
         corner(420, 260), "^FO420,260^ATN,48,42^FDT Agy^FS\n",
         corner(20, 325), "^FO20,325^AUN,59,53^FDHH ii Ug^FS\n",
         corner(460, 315), "^FO460,315^AVN,80,71^FDVHig^FS\n",
+    ),
+    # Left, from the top: a GS1-128 as designs write it (bars in mode N, text as a field of its
+    # own), then the same data in mode D and in mode N with the printer's own text, and one that
+    # needs a separator. Right: the designs' text beside turned bars and above them.
+    "T19_gs1_128": label(
+        "T19 GS1-128: FNC1, separators, text, and mode D for comparison",
+        corner(40, 20), "^FO40,20^BY2^BCN,50,N,N,N^FD>;>801095011015300031727033110>6ABC^FS"
+        "^FO64,74^AAN,18,10^FD(01)09501101530003(17)270331(10)ABC^FS\n",
+        corner(40, 115), "^FO40,115^BY2^BCN,50,Y,N,N,D"
+        "^FD(01)09501101530003(17)270331(10)ABC^FS\n",
+        corner(40, 210), "^FO40,210^BY2^BCN,50,Y,N,N^FD>;>801095011015300031727033110>6ABC^FS\n",
+        corner(40, 305), "^FO40,305^BY2^BCN,50,N,N,N^FD>:>810ABC>82>5112345^FS"
+        "^FO112,359^AAN,18,10^FD(10)ABC(21)12345^FS\n",
+        corner(640, 20), "^FO640,20^BY2^BCR,60,N,N,N^FD>;>80109501101530003^FS"
+        "^FO618,47^AAR,18,10^FD(01)09501101530003^FS\n",
+        corner(460, 335), "^FO460,335^BY2^BCN,40,N,N,N^FD>;>83712^FS"
+        "^FO493,309^AAN,18,10^FD(37)12^FS\n",
     ),
 }  # fmt: skip
 

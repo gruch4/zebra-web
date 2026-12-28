@@ -75,8 +75,9 @@ PRINT_RESPONSES = {
     422: {
         "description": (
             "Invalid request, or `{{variables}}` are missing, invalid or built in (`date`, "
-            "`time`, `datetime`, `year`). For template errors `detail` is "
-            "`{message, missing, invalid}`."
+            "`time`, `datetime`, `year`), or a value does not fit into a GS1-128 bar code. For "
+            "these errors `detail` is `{message, missing, invalid}`; `invalid` has the variable "
+            "or the bar code as its key."
         )
     },
 }

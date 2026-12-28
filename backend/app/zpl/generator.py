@@ -2,16 +2,17 @@
 
 import base64
 import binascii
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from PIL import Image
 from pydantic import BaseModel, Field, model_validator
 
-from app.render.barcodes import code128_field
+from app.render.barcodes import code128, code128_field, gs1_128_field
 from app.render.fonts import resolve_font
 from app.zpl.graphics import MAX_GRAPHIC_BYTES, Bitmap, encode_gfa, split_bitmap
+from app.zpl.gs1 import Gs1Error, parse_gs1
 from app.zpl.templating import VAR_RE, extract_variables, substitute
 
 Rotation = Literal[0, 90, 180, 270]
@@ -69,7 +70,7 @@ class TextElement(_Element):
 
 class BarcodeElement(_Element):
     type: Literal["barcode"] = "barcode"
-    symbology: Literal["code128", "code39", "ean13", "ean8", "upca", "itf"] = "code128"
+    symbology: Literal["code128", "gs1_128", "code39", "ean13", "ean8", "upca", "itf"] = "code128"
     data: str = "123456"
     height: int = Field(80, ge=1, le=32000)
     module_width: int = Field(2, ge=1, le=10)
@@ -327,6 +328,78 @@ def _text_lines(element: TextElement, text: str, o: str, dpi: int, template: boo
     return "".join(fields)
 
 
+def _gs1_128(
+    element: BarcodeElement, render: Callable[[str], str], o: str, dpi: int, template: bool
+) -> str:
+    """A GS1-128 bar code and its text.
+
+    The subsets and FNC1 characters are explicit, like for Code 128. The printer's own text would
+    lack the parentheses around the identifiers (^BC mode N), so the text is a field of its own,
+    placed where the printer puts it for Code 128.
+    """
+    module = element.module_width
+    bars = (
+        f"^FO{element.x},{element.y}^BY{module},{element.ratio:.1f},{element.height}"
+        f"^BC{o},{element.height},N,N,N"
+    )
+    try:
+        gs1 = parse_gs1(element.data, render)
+    except Gs1Error:
+        # Wrong data prints nothing; `gs1_problem` tells why and stops it from being printed.
+        return f"{bars}^FD^FS"
+    if gs1.complete:
+        data = gs1_128_field(gs1.parts)
+    else:
+        # Placeholders cannot be encoded yet: subset B takes whatever is filled in.
+        data = ">:>8" + ">8".join(part.replace(">", ">0") for part in gs1.parts)
+    zpl = f"{bars}{_field_data(data, template=template)}^FS"
+    if not element.show_text:
+        return zpl
+    # Font A magnified by the module width, centred on the bars, as the printer does (T03, T08).
+    font_height, font_width = 9 * module, 5 * module
+    font = resolve_font("A", font_height, font_width, dots_per_mm(dpi))
+    length, text_length = len(code128(data).pattern) * module, font.line_width(gs1.text)
+    start = (length - text_length) // 2
+    # The text stands 2 modules below the bars, or 4 above them (T17).
+    below, above = element.height + 2 * module, -4 * module - font.cell_height
+    across = above if element.text_above else below
+    # The same place seen from the other side, for fields that run the other way.
+    end = length - start - text_length
+    opposite = element.height - across - font.cell_height
+    dx, dy = {
+        "N": (start, across),
+        "R": (opposite, start),
+        "I": (end, opposite),
+        "B": (across, end),
+    }[o]
+    x, y = element.x + dx, element.y + dy
+    if (y if o in "NI" else x) < 0:
+        return zpl  # off the label: moving it back would print it over the bars
+    text = _field_data(gs1.text, template=template)
+    return f"{zpl}^FO{max(0, x)},{max(0, y)}^AA{o},{font_height},{font_width}{text}^FS"
+
+
+def gs1_problem(element: Element, values: Mapping[str, str]) -> str | None:
+    """What is wrong with the data of a GS1-128 bar code, None for other elements."""
+    if not isinstance(element, BarcodeElement) or element.symbology != "gs1_128":
+        return None
+    try:
+        parse_gs1(element.data, lambda text: substitute(text, values))
+    except Gs1Error as exc:
+        return str(exc)
+    return None
+
+
+def design_problems(design: Design, values: Mapping[str, str]) -> dict[str, str]:
+    """Bar codes of the design that cannot be printed with these values, and why."""
+    problems = {}
+    for element in design.elements:
+        problem = gs1_problem(element, values)
+        if problem:
+            problems[element.name or f"Bar code at {element.x},{element.y}"] = problem
+    return problems
+
+
 def element_to_zpl(
     element: Element, render: _Text, *, template: bool = False, dpi: int = 203
 ) -> str:
@@ -349,6 +422,8 @@ def element_to_zpl(
             if element.reverse:
                 parts.append("^FR")
             parts.append(_field_data(text, template=template))
+        case BarcodeElement(symbology="gs1_128"):
+            return _gs1_128(element, render, o, dpi, template)
         case BarcodeElement():
             interp = _yn(element.show_text)
             above = _yn(element.text_above)

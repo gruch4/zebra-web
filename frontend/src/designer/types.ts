@@ -21,7 +21,7 @@ export interface TextElement extends BaseElement {
   reverse: boolean
 }
 
-export type Symbology = 'code128' | 'code39' | 'ean13' | 'ean8' | 'upca' | 'itf'
+export type Symbology = 'code128' | 'gs1_128' | 'code39' | 'ean13' | 'ean8' | 'upca' | 'itf'
 
 export interface BarcodeElement extends BaseElement {
   type: 'barcode'

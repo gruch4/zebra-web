@@ -2,6 +2,7 @@
 
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import segno
@@ -57,7 +58,7 @@ def _elements(pattern: str) -> str:
     return "".join("n" if len(m.group()) == 1 else "w" for m in re.finditer(r"1+|0+", pattern))
 
 
-def _mod10(digits: str) -> str:
+def mod10(digits: str) -> str:
     """Mod 10 check digit of UPC/EAN and Interleaved 2 of 5 (weights 3, 1, ... from the right)."""
     total = sum(int(d) * (1 if i % 2 else 3) for i, d in enumerate(reversed(digits)))
     return str(-total % 10)
@@ -77,9 +78,9 @@ def _fixed_length(data: str, length: int, name: str, warnings: list[str]) -> str
         return digits.rjust(length, "0")
     if len(digits) > length:
         kept, extra = digits[:length], digits[length:]
-        if len(extra) == 1 and extra != _mod10(kept):
+        if len(extra) == 1 and extra != mod10(kept):
             warnings.append(
-                f"{name} check digit {extra} is wrong; the printer prints {_mod10(kept)}"
+                f"{name} check digit {extra} is wrong; the printer prints {mod10(kept)}"
             )
         elif len(extra) > 1:
             warnings.append(f"{name} uses only the first {length} digits")
@@ -225,17 +226,30 @@ def code128_field(text: str) -> str:
 
     The printer then has no subset to choose, so it prints exactly what the preview shows.
     """
+    return _explicit_subsets([text])
+
+
+def gs1_128_field(parts: Sequence[str]) -> str:
+    """^BC mode N field data of a GS1-128, e.g. ">;>80109501101530003": FNC1 follows the start
+    code and separates the parts."""
+    return _explicit_subsets(parts, lead=_INVOCATION_OF[_FNC1])
+
+
+def _explicit_subsets(parts: Sequence[str], *, lead: str = "") -> str:
     out: list[str] = []
-    current = None
-    for subset, chunk in _segments(text):
-        if current is None:
-            out.append({"A": ">9", "B": ">:", "C": ">;"}[subset])
-        else:
-            switch = next(v for v, s in _SWITCH[current].items() if s == subset)
-            out.append(_INVOCATION_OF[switch])
-        current = subset
-        # ">" is the invocation prefix, so a literal one is written as ">0".
-        out.append(chunk if subset == "C" else chunk.replace(">", ">0"))
+    current: str | None = None
+    for index, part in enumerate(parts):
+        if index:
+            out.append(_INVOCATION_OF[_FNC1])  # the same code in every subset
+        for subset, chunk in _segments(part):
+            if current is None:
+                out += [{"A": ">9", "B": ">:", "C": ">;"}[subset], lead]
+            elif subset != current:
+                switch = next(v for v, s in _SWITCH[current].items() if s == subset)
+                out.append(_INVOCATION_OF[switch])
+            current = subset
+            # ">" is the invocation prefix, so a literal one is written as ">0".
+            out.append(chunk if subset == "C" else chunk.replace(">", ">0"))
     return "".join(out)
 
 
@@ -251,7 +265,7 @@ def code128(data: str, *, mode: str = "N", ucc_check: bool = False) -> Code128:
         text = re.sub(r"[()\s]", "", data)
         if mode == "U":
             text = _DIGITS.sub("", text)[:19].ljust(19, "0")
-            text += _mod10(text)
+            text += mod10(text)
         source = code128_field(text)
     elif mode == "A":
         source = code128_field(data)
@@ -265,7 +279,7 @@ def code128(data: str, *, mode: str = "N", ucc_check: bool = False) -> Code128:
         digits = _DIGITS.sub("", encoded.text)
         if digits and digits == encoded.text:
             # The Mod 10 digit is added to the data, in whichever subset the data ends in.
-            encoded = _decode_zpl_code128(source + _mod10(digits))
+            encoded = _decode_zpl_code128(source + mod10(digits))
         else:
             warnings.append("The ^BC UCC check digit applies to numeric data only")
     if mode in ("U", "D"):
@@ -312,7 +326,7 @@ def linear(
                 if not digits:
                     raise BarcodeError("Interleaved 2 of 5 needs digits")
                 if check_digit:
-                    digits += _mod10(digits)
+                    digits += mod10(digits)
                 if len(digits) % 2:
                     digits = "0" + digits
                 pattern = itf.ITF(digits, narrow=1, wide=3).build()[0]

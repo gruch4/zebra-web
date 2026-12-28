@@ -17,7 +17,9 @@ import type { ReactNode } from 'react'
 
 import { dotsToMm } from '../utils/units'
 import {
+  DEFAULT_BARCODE_DATA,
   ELEMENT_LABELS,
+  GS1_EXAMPLE,
   RENDERED_TYPES,
   bitmapFontHeight,
   bitmapFontHeights,
@@ -123,7 +125,7 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
     )
   }
 
-  function data(value: string, multiline = false): ReactNode {
+  function data(value: string, multiline = false, format?: string): ReactNode {
     const Input = multiline ? Textarea : TextInput
     return (
       <Input
@@ -131,7 +133,7 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
         size="xs"
         autosize={multiline || undefined}
         minRows={multiline ? 2 : undefined}
-        description="Use {{name}} for template variables"
+        description={[format, 'Use {{name}} for template variables'].filter(Boolean).join('. ')}
         value={value}
         onChange={(e) =>
           set({ [multiline ? 'text' : 'data']: e.currentTarget.value }, multiline ? 'text' : 'data')
@@ -233,6 +235,7 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
             size="xs"
             data={[
               { value: 'code128', label: 'Code 128' },
+              { value: 'gs1_128', label: 'GS1-128' },
               { value: 'code39', label: 'Code 39' },
               { value: 'ean13', label: 'EAN-13' },
               { value: 'ean8', label: 'EAN-8' },
@@ -240,9 +243,23 @@ export function PropertiesPanel({ element, dpi, values, dispatch }: PanelProps) 
               { value: 'itf', label: 'Interleaved 2 of 5' },
             ]}
             value={element.symbology}
-            onChange={(v) => v && set({ symbology: v })}
+            onChange={(v) =>
+              v &&
+              set({
+                symbology: v,
+                // The data of a new bar code is not valid GS1 data; typed data is kept.
+                ...(v === 'gs1_128' &&
+                  element.data === DEFAULT_BARCODE_DATA && { data: GS1_EXAMPLE }),
+              })
+            }
           />
-          {data(element.data)}
+          {data(
+            element.data,
+            false,
+            element.symbology === 'gs1_128'
+              ? 'Application identifiers in parentheses, dates as YYMMDD or YYYY-MM-DD'
+              : undefined,
+          )}
           <SimpleGrid cols={3}>
             {num('Height', 'height', element.height, { min: 1, mm: true })}
             {num('Module width', 'module_width', element.module_width, { min: 1, max: 10 })}

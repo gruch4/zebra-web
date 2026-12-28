@@ -24,6 +24,10 @@ export const ELEMENT_LABELS: Record<ElementType, string> = {
 /** Elements whose canvas appearance is rendered by the backend. */
 export const RENDERED_TYPES: ElementType[] = ['text', 'barcode', 'qrcode', 'datamatrix', 'pdf417']
 
+export const DEFAULT_BARCODE_DATA = '123456'
+/** Example data for a new GS1-128: a GTIN and a batch number. */
+export const GS1_EXAMPLE = '(01)09501101530003(10)ABC123'
+
 let counter = 0
 
 export function newId(): string {
@@ -60,7 +64,7 @@ export function createElement(
         ...base,
         type,
         symbology: 'code128',
-        data: '123456',
+        data: DEFAULT_BARCODE_DATA,
         height: s(80),
         module_width: Math.max(1, Math.round(2 * k)),
         ratio: 3,

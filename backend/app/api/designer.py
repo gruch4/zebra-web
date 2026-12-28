@@ -9,7 +9,14 @@ from pydantic import BaseModel, Field
 from app.api.deps import SettingsDep
 from app.render.renderer import render_cache
 from app.schemas import GraphicOut
-from app.zpl.generator import Design, Element, design_variables, element_to_zpl, generate_zpl
+from app.zpl.generator import (
+    Design,
+    Element,
+    design_variables,
+    element_to_zpl,
+    generate_zpl,
+    gs1_problem,
+)
 from app.zpl.graphics import encode_gfa, image_to_bitmap
 from app.zpl.templating import substitute
 
@@ -76,6 +83,9 @@ def element_preview(body: ElementPreviewRequest):
     )
     size = PREVIEW_CANVAS_DOTS + margin
     result = render_cache.render(zpl, dpi=body.dpi, width=size, height=size, index=0)
+    # Wrong GS1 data draws nothing; its message says more than the renderer's "no data".
+    problem = gs1_problem(element, body.values)
+    warnings = [problem] if problem else result.warnings
     # The union of the placed fields (multi-line text places one field per line), measured
     # from the element's origin.
     field_width = max((x + w - margin for x, _, w, _ in result.fields), default=0)
@@ -92,7 +102,7 @@ def element_preview(body: ElementPreviewRequest):
             offset_y=0,
             field_width=field_width,
             field_height=field_height,
-            warnings=result.warnings,
+            warnings=warnings,
         )
     alpha = ink.crop(bbox)
     rgba = Image.new("RGBA", alpha.size, (0, 0, 0, 0))
@@ -107,7 +117,7 @@ def element_preview(body: ElementPreviewRequest):
         offset_y=bbox[1] - margin,
         field_width=field_width,
         field_height=field_height,
-        warnings=result.warnings,
+        warnings=warnings,
     )
 
 

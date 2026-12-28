@@ -13,6 +13,7 @@ from app.services.print_service import (
     apply_copies,
     check_resolution,
     get_printer,
+    label_checker,
     label_definitions,
     label_field_variables,
     printer_policy,
@@ -68,12 +69,15 @@ async def parse_batch_data(
     definitions = label_definitions(label)
     mapping = auto_map(table.columns, [d.name for d in definitions])
     copies_col = copies_column(table.columns)
-    rows = build_rows(
-        table.rows,
-        definitions,
-        mapping,
-        copies_from=copies_col,
-        field_only=label_field_variables(label),
+    rows = _check_rows(
+        label,
+        build_rows(
+            table.rows,
+            definitions,
+            mapping,
+            copies_from=copies_col,
+            field_only=label_field_variables(label),
+        ),
     )
     errors = sum(1 for r in rows if not r.valid)
     return ParseResult(
@@ -99,7 +103,7 @@ def _build(body: BatchRequest, label) -> list[RowResult]:
     definitions = label_definitions(label)
     columns = list(dict.fromkeys(key for row in body.rows for key in row))
     mapping = auto_map(columns, [d.name for d in definitions]) | body.mapping
-    return build_rows(
+    rows = build_rows(
         body.rows,
         definitions,
         mapping,
@@ -107,6 +111,16 @@ def _build(body: BatchRequest, label) -> list[RowResult]:
         copies_from=body.copies_column,
         field_only=label_field_variables(label),
     )
+    return _check_rows(label, rows)
+
+
+def _check_rows(label, rows: list[RowResult]) -> list[RowResult]:
+    """Add an error to rows whose values do not fit into a bar code of the label."""
+    check = label_checker(label)
+    for row in rows:
+        if row.valid:
+            row.errors += [f"{name}: {problem}" for name, problem in check(row.values).items()]
+    return rows
 
 
 def _select_rows(body: BatchRequest, label) -> tuple[list[RowResult], list[RowResult]]:
@@ -230,6 +244,13 @@ async def retry_failed(batch_id: int, request: Request, session: SessionDep, use
     if batch.printer_id is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "The printer of this batch was deleted")
     printer = await get_printer(session, batch.printer_id)
+    # The label may have been changed since these rows were checked.
+    check = label_checker(await get_label(session, batch.label_id))
+    for row in remaining:
+        for name, problem in check(row["values"]).items():
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"Row {row['row'] + 1}: {name}: {problem}"
+            )
     retry = PrintBatch(
         label_id=batch.label_id,
         label_name=batch.label_name,
