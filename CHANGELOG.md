@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/gruch4/zebra-web/compare/v1.2.0...v1.3.0) (2026-12-28)
+
+
+### Features
+
+* **designer:** ZebraDesigner font names and text size in mm, points or dots ([#71](https://github.com/gruch4/zebra-web/issues/71)) ([0812c89](https://github.com/gruch4/zebra-web/commit/0812c89dd630be61691e1fab397716ae63041b25)), closes [#70](https://github.com/gruch4/zebra-web/issues/70)
+
 ## [1.2.0](https://github.com/gruch4/zebra-web/compare/v1.1.5...v1.2.0) (2026-12-28)
 
 
