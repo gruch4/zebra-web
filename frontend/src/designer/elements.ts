@@ -272,7 +272,8 @@ export function alignPosition(
   }
 }
 
-// Bitmap font matrices at 8 dots/mm (height in dots) and the OCR fonts on other printheads.
+// Bitmap font matrices at 8 dots/mm (in dots) and the OCR fonts on other printheads. C and D are
+// the same font (docs/print-tests T15).
 const BITMAP_HEIGHTS: Record<string, number> = {
   A: 9,
   B: 11,
@@ -282,6 +283,13 @@ const BITMAP_HEIGHTS: Record<string, number> = {
   F: 26,
   G: 60,
   H: 21,
+  P: 20,
+  Q: 28,
+  R: 35,
+  S: 40,
+  T: 48,
+  U: 59,
+  V: 80,
 }
 const BITMAP_OVERRIDES: Record<number, Record<string, number>> = {
   6: { E: 21, H: 17 },
@@ -289,14 +297,59 @@ const BITMAP_OVERRIDES: Record<number, Record<string, number>> = {
   24: { E: 42, H: 34 },
 }
 
+const BITMAP_WIDTHS: Record<string, number> = {
+  A: 5,
+  B: 7,
+  C: 10,
+  D: 10,
+  E: 15,
+  F: 13,
+  G: 40,
+  H: 13,
+  P: 18,
+  Q: 24,
+  R: 31,
+  S: 35,
+  T: 42,
+  U: 53,
+  V: 71,
+}
+const BITMAP_WIDTH_OVERRIDES: Record<number, Record<string, number>> = {
+  6: { E: 10, H: 11 },
+  12: { E: 20, H: 22 },
+  24: { E: 20, H: 22 },
+}
+
+const multiples = (base: number) => Array.from({ length: 10 }, (_, index) => base * (index + 1))
+
+/** The multiple of a matrix size nearest to the requested one, halves rounded up. */
+const nearestMultiple = (size: number, base: number) => base * clamp(Math.round(size / base), 1, 10)
+
+/** The heights a bitmap font can print at: 1 to 10 times its matrix. Null for scalable fonts. */
+export function bitmapFontHeights(font: string, dpi: number): number[] | null {
+  const base = BITMAP_OVERRIDES[dotsPerMm(dpi)]?.[font] ?? BITMAP_HEIGHTS[font]
+  return base ? multiples(base) : null
+}
+
 /**
- * Height a bitmap font prints at: a whole multiple (1-10) of its matrix, the nearest to the
- * requested height (^AD,52 prints 54 dots high). Null for scalable fonts.
+ * Height a bitmap font prints at: the multiple of its matrix nearest to the requested height
+ * (^AD,52 prints 54 dots high). Null for scalable fonts.
  */
 export function bitmapFontHeight(font: string, height: number, dpi: number): number | null {
-  const base = BITMAP_OVERRIDES[dotsPerMm(dpi)]?.[font] ?? BITMAP_HEIGHTS[font]
-  if (!base) return null
-  return base * Math.max(1, Math.min(10, Math.round(height / base)))
+  const heights = bitmapFontHeights(font, dpi)
+  return heights && nearestMultiple(height, heights[0])
+}
+
+/** The character widths a bitmap font can print at. Null for scalable fonts. */
+export function bitmapFontWidths(font: string, dpi: number): number[] | null {
+  const base = BITMAP_WIDTH_OVERRIDES[dotsPerMm(dpi)]?.[font] ?? BITMAP_WIDTHS[font]
+  return base ? multiples(base) : null
+}
+
+/** Character width a bitmap font prints at, 0 if automatic. Null for scalable fonts. */
+export function bitmapFontWidth(font: string, width: number, dpi: number): number | null {
+  const widths = bitmapFontWidths(font, dpi)
+  return widths && (width ? nearestMultiple(width, widths[0]) : 0)
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))

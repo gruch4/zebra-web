@@ -106,9 +106,10 @@ Widths are of the bars only, without the human-readable text.
 | T12 | Box w2 t6; diagonals inside boxes; ellipse t1; rounding 8; ellipse and diagonal 2 dots wide; thick shallow diagonal | Box 6 dots wide; diagonals thickness dots wider than the box; the t1 ellipse 3 dots; the 2-dot ellipse not printed | | As previewed; ^GD runs t dots past the box. `^GE2,100,2` prints nothing; `^GE…,1` prints 3 dots |
 | T13 | Label 1 mirrored and reversed; label 2 normal | ^LR and ^PM stick (p.219, p.241); designs now send `^LRN^PMN` | | As previewed |
 | T14 | Black band at the bottom (rows 1100–1199) | Shown | | Printed: Link-OS takes more than 99,999 bytes |
-| T15 | The printer's directory labels for E: and Z: | Not previewed | | E: `TT0003M_.TTF`. Z: `0.TTF` (font 0), A, B, D, E6–E24, F, G, GS, H6–H24, P–V; no `TT0003M_` |
+| T15 | The printer's directory labels for E: and Z: | Not previewed | | E: `TT0003M_.TTF`. Z: `0.TTF` (font 0), A, B, D (as both C and D), E6–E24, F, G, GS, H6–H24, P–V; no `TT0003M_` |
 | T16 | Right justification with `^FO`/`^FT`/`^FW` z = 1; `^TB` text blocks (straight and rotated) next to an `^FB` | The three RIGHT texts end at the vertical line; `^TB` lines 1.25 h apart, printed while their baseline fits (3 and 2) | | As previewed: 38-dot line pitch at h = 30, descenders cut at the block |
 | T17 | `^TB` at h 20 and 50; QR after `^BY…,10` and `^BY…,60`; `^GE` t1–t4; `^BCI` and text-above Code 128; EAN-13 h100 | 4 and 2 lines; QR 8 and 58 dots low; ellipses 3, 3, 4, 5 dots; text of both bar codes outside ^FO, above the bars; guards 12 dots longer | Is the text-above gap (8 dots at ^BY2) 4 modules at other widths? | 4 and 2 lines, 25 and 62 dots apart; QR 8 and 58; ellipses 3, 3, 4, 5 dots (inwards); bars at ^FO with the text above; guards 12 dots longer |
+| T18 | Fonts C and P–V at their smallest size: H×5, i×5, W×5; letters below the baseline; `\`, ó, ą, € | Fixed width: every letter as wide as an H, no gap between P–V letters | Are P–V proportional? Their files are only 116 bytes (T15), so they may be another font at fixed sizes. What are their widths, gaps, cell heights and baselines? | Not printed yet |
 
 The white streaks at x ≈ 404 and 591–593 dots in every black area are dead printhead dots:
 they are in both runs, at the same place on the label, although the second scan was fed the

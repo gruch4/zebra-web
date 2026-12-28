@@ -23,7 +23,7 @@ import {
   variableErrors,
 } from './templating'
 import { endOfLocalDay } from './format'
-import { dotsToMm, mmToDots } from './units'
+import { dotsToMm, dotsToUnit, mmToDots, unitToDots } from './units'
 
 describe('endOfLocalDay', () => {
   it('is the last second of that day in local time, with an explicit offset', () => {
@@ -207,4 +207,21 @@ describe('units', () => {
     expect(mmToDots(100, 600)).toBe(2400)
     expect(dotsToMm(812, 203)).toBe(101.5)
   })
+
+  it('converts font sizes to mm and points', () => {
+    expect(dotsToUnit(60, 'mm', 203)).toBe(7.5)
+    expect(dotsToUnit(60, 'pt', 203)).toBe(21.3) // as ZebraDesigner shows ZEBRA G
+    expect(dotsToUnit(60, 'dots', 203)).toBe(60)
+    expect(unitToDots(3.7, 'mm', 203)).toBe(30)
+  })
+
+  it.each([152, 203, 300, 600])(
+    'shows font sizes that convert back to the same dots at %i dpi',
+    (dpi) => {
+      for (let dots = 0; dots <= 2000; dots++) {
+        expect(unitToDots(dotsToUnit(dots, 'mm', dpi), 'mm', dpi)).toBe(dots)
+        expect(unitToDots(dotsToUnit(dots, 'pt', dpi), 'pt', dpi)).toBe(dots)
+      }
+    },
+  )
 })
